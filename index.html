@@ -5,277 +5,467 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>阿萨拉扑克牌收集追踪器</title>
   <style>
-    * { margin: 0; padding: 0; box-sizing: border-box; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
-      background: #1e2a3a;
-      color: #ecf0f1;
-      min-height: 100vh;
-      padding: 16px;
+    :root {
+      --bg-gradient: linear-gradient(135deg, #e8eef5 0%, #d5dde8 100%);
+      --card-bg: rgba(255, 255, 255, 0.7);
+      --card-border: rgba(255, 255, 255, 0.8);
+      --text-primary: #1d1d1f;
+      --text-secondary: #6e6e73;
+      --text-tertiary: #aeaeb2;
+      --separator: rgba(60, 60, 67, 0.12);
+      --accent: #007aff;
+      --success: #34c759;
+      --danger: #ff3b30;
+      --warning: #ff9500;
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.04);
+      --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.08), 0 2px 4px rgba(0, 0, 0, 0.04);
+      --shadow-lg: 0 12px 32px rgba(0, 0, 0, 0.12), 0 4px 8px rgba(0, 0, 0, 0.06);
+      --radius-sm: 10px;
+      --radius-md: 16px;
+      --radius-lg: 20px;
     }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: var(--bg-gradient);
+      background-attachment: fixed;
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 20px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
     .container { max-width: 1200px; margin: 0 auto; }
 
-    /* 标题栏 */
+    /* ============ 标题栏 ============ */
     .header {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
       gap: 12px;
-      background: linear-gradient(135deg, #2c3e50, #34495e);
-      padding: 16px 20px;
-      border-radius: 8px;
-      border: 1px solid #3d566e;
-      margin-bottom: 12px;
+      background: var(--card-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding: 20px 24px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--card-border);
+      box-shadow: var(--shadow-md);
+      margin-bottom: 16px;
     }
-    .header-title { font-size: 20px; font-weight: 600; }
-    .header-subtitle { font-size: 12px; color: #bdc3c7; margin-top: 2px; }
+    .header-title {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    .header-subtitle {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      font-weight: 500;
+    }
     .header-actions { display: flex; gap: 8px; }
     .btn {
-      background: #3d566e;
-      color: #ecf0f1;
-      border: 1px solid #4a6789;
-      padding: 6px 14px;
-      border-radius: 6px;
-      font-size: 12px;
+      background: rgba(255, 255, 255, 0.6);
+      color: var(--text-primary);
+      border: 1px solid var(--separator);
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 13px;
+      font-weight: 600;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: all 0.2s ease;
+      -webkit-tap-highlight-color: transparent;
     }
-    .btn:hover { background: #4a6789; border-color: #5a7a9c; }
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.9);
+      transform: translateY(-1px);
+      box-shadow: var(--shadow-sm);
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .btn-primary:hover { background: #0066d6; }
+    .btn-danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    .btn-danger:hover { background: #d70015; }
 
-    /* 统计条 */
+    /* ============ 统计条 ============ */
     .stats {
       display: flex;
       justify-content: space-between;
       align-items: center;
       flex-wrap: wrap;
-      gap: 16px;
-      background: #2c3e50;
-      padding: 12px 20px;
-      border-radius: 8px;
-      border: 1px solid #3d566e;
-      margin-bottom: 12px;
+      gap: 20px;
+      background: var(--card-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding: 20px 24px;
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--card-border);
+      box-shadow: var(--shadow-md);
+      margin-bottom: 20px;
     }
     .stats-total { text-align: center; }
-    .stats-total-num { font-size: 24px; font-weight: bold; color: #2ecc71; }
-    .stats-total-num small { color: #bdc3c7; font-size: 14px; }
-    .stats-total-label { font-size: 10px; color: #bdc3c7; margin-top: 2px; }
-    .stats-divider { width: 1px; height: 32px; background: #3d566e; }
+    .stats-total-num {
+      font-size: 32px;
+      font-weight: 700;
+      color: var(--success);
+      letter-spacing: -1px;
+    }
+    .stats-total-num small {
+      color: var(--text-tertiary);
+      font-size: 18px;
+      font-weight: 600;
+    }
+    .stats-total-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .stats-divider { width: 1px; height: 40px; background: var(--separator); }
     .stats-item { text-align: center; }
-    .stats-item-num { font-size: 14px; font-weight: 600; }
-    .stats-item-label { font-size: 10px; color: #bdc3c7; margin-top: 2px; }
-    .stats-progress { width: 100%; height: 4px; background: #3d566e; border-radius: 2px; overflow: hidden; margin-top: 8px; }
-    .stats-progress-bar { height: 100%; background: linear-gradient(90deg, #2ecc71, #27ae60); border-radius: 2px; transition: width 0.3s; }
+    .stats-item-num {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+    .stats-item-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      font-weight: 500;
+    }
+    .stats-progress {
+      width: 100%;
+      height: 6px;
+      background: rgba(60, 60, 67, 0.08);
+      border-radius: 3px;
+      overflow: hidden;
+      margin-top: 12px;
+    }
+    .stats-progress-bar {
+      height: 100%;
+      background: linear-gradient(90deg, var(--success), #30b24e);
+      border-radius: 3px;
+      transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    }
 
-    /* 花色行 */
-    .suit-row { margin-bottom: 20px; }
+    /* ============ 花色行 ============ */
+    .suit-row { margin-bottom: 24px; }
     .suit-header {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 8px;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 0 4px;
     }
-    .suit-name { font-size: 14px; font-weight: 600; }
-    .suit-count { font-size: 11px; color: #bdc3c7; }
-    .suit-count.complete { color: #2ecc71; }
-    .suit-line { flex: 1; height: 2px; background: #3d566e; margin-left: 8px; }
+    .suit-name {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+    }
+    .suit-count {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 600;
+    }
+    .suit-count.complete {
+      color: var(--success);
+      background: rgba(52, 199, 89, 0.12);
+      padding: 2px 8px;
+      border-radius: 8px;
+    }
+    .suit-line { flex: 1; height: 1px; background: var(--separator); margin-left: 8px; }
 
-    /* 卡牌网格 */
+    /* ============ 卡牌网格 ============ */
     .cards-grid {
       display: grid;
       grid-template-columns: repeat(13, 1fr);
-      gap: 4px;
+      gap: 6px;
     }
 
-    /* 单张卡牌 */
+    /* ============ 单张扑克牌（真实牌面样式） ============ */
     .card {
       aspect-ratio: 2 / 3;
-      border-radius: 6px;
+      border-radius: var(--radius-sm);
+      display: block;
+      cursor: pointer;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+      position: relative;
+      padding: 0;
+      overflow: hidden;
+      border: none;
+      -webkit-tap-highlight-color: transparent;
+      background: #fff;
+      box-shadow: var(--shadow-sm);
+    }
+    .card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-lg);
+    }
+    .card:active { transform: scale(0.96); }
+
+    /* 已拥有：白底牌面 + 品质色光晕 */
+    .card.owned {
+      border: 2px solid var(--quality-color, #ccc);
+      box-shadow: 0 0 0 1px var(--quality-color, #ccc), 0 4px 12px var(--quality-glow, rgba(0,0,0,0.1));
+    }
+    .card.owned:hover {
+      box-shadow: 0 0 0 1px var(--quality-color, #ccc), 0 8px 20px var(--quality-glow, rgba(0,0,0,0.15));
+    }
+
+    /* 未拥有：灰色占位 */
+    .card:not(.owned) {
+      background: rgba(255, 255, 255, 0.3);
+      border: 2px dashed var(--separator);
+      box-shadow: none;
+    }
+    .card:not(.owned):hover { border-color: var(--text-tertiary); }
+
+    /* 牌面内容：左上角 + 中央 + 右下角 */
+    .card-corner {
+      position: absolute;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: all 0.2s;
-      position: relative;
-      font-size: 18px;
-      user-select: none;
-    }
-    .card.owned {
-      border: 1px solid;
-    }
-    .card:not(.owned) {
-      background: #2c3e50;
-      border: 1px dashed #4a6789;
-      opacity: 0.7;
-      transform: scale(0.98);
-    }
-    .card:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
-    .card:not(.owned):hover { transform: scale(0.98) translateY(-2px); }
-    .card:active { transform: scale(0.95); }
-
-    /* 阿萨拉风装饰边框（双层内边框 + 角点装饰） */
-    .card.owned::before {
-      content: '';
-      position: absolute;
-      inset: 3px;
-      border: 1px solid rgba(255,255,255,0.3);
-      border-radius: 4px;
-      pointer-events: none;
-    }
-    .card.owned::after {
-      content: '';
-      position: absolute;
-      top: 5px; left: 5px;
-      width: 4px; height: 4px;
-      border-top: 1px solid rgba(255,255,255,0.5);
-      border-left: 1px solid rgba(255,255,255,0.5);
-      pointer-events: none;
-    }
-
-    /* 卡牌内容：数字 + 花色符号 */
-    .card-rank {
-      font-size: 20px;
+      line-height: 1;
       font-weight: 700;
-      line-height: 1;
     }
-    .card-suit {
-      font-size: 18px;
-      line-height: 1;
-      margin-top: 3px;
+    .card-corner-tl {
+      top: 4px;
+      left: 5px;
+      font-size: 11px;
     }
-    .card:not(.owned) .card-rank,
-    .card:not(.owned) .card-suit { color: #6a8aad; }
+    .card-corner-br {
+      bottom: 4px;
+      right: 5px;
+      font-size: 11px;
+      transform: rotate(180deg);
+    }
+    .card-corner-rank { font-size: 12px; }
+    .card-corner-suit { font-size: 10px; margin-top: 1px; }
 
-    /* 稀有牌专区 */
+    /* 中央大花色图案 */
+    .card-center {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 28px;
+      line-height: 1;
+    }
+
+    /* 未拥有时隐藏牌面内容 */
+    .card:not(.owned) .card-corner,
+    .card:not(.owned) .card-center {
+      opacity: 0.2;
+    }
+
+    /* 花色颜色：红桃方块红色，黑桃梅花黑色 */
+    .card[data-suit="heart"] .card-corner,
+    .card[data-suit="heart"] .card-center,
+    .card[data-suit="diamond"] .card-corner,
+    .card[data-suit="diamond"] .card-center {
+      color: #d32f2f;
+    }
+    .card[data-suit="spade"] .card-corner,
+    .card[data-suit="spade"] .card-center,
+    .card[data-suit="club"] .card-corner,
+    .card[data-suit="club"] .card-center {
+      color: #1d1d1f;
+    }
+
+    /* ============ 稀有牌专区 ============ */
     .rare-section {
-      margin-top: 24px;
-      padding-top: 16px;
-      border-top: 1px solid #3d566e;
+      margin-top: 28px;
+      padding-top: 20px;
+      border-top: 1px solid var(--separator);
     }
     .rare-header {
       display: flex;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 12px;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding: 0 4px;
     }
     .rare-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      max-width: 420px;
+      gap: 16px;
+      max-width: 480px;
     }
     .rare-card {
       aspect-ratio: 2 / 3;
-      border-radius: 8px;
+      border-radius: var(--radius-md);
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 6px;
+      gap: 8px;
       cursor: pointer;
-      transition: all 0.2s;
+      transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
       position: relative;
-      font-size: 12px;
+      padding: 0;
+      border: none;
+      overflow: hidden;
+      -webkit-tap-highlight-color: transparent;
+      background: #fff;
+      box-shadow: var(--shadow-sm);
     }
+    .rare-card:hover {
+      transform: translateY(-3px);
+      box-shadow: var(--shadow-lg);
+    }
+    .rare-card:active { transform: scale(0.96); }
+
     .rare-card.owned {
-      border: 2px solid;
+      border: 3px solid var(--quality-color, #ccc);
+      box-shadow: 0 0 0 1px var(--quality-color, #ccc), 0 8px 24px var(--quality-glow, rgba(0,0,0,0.15));
     }
     .rare-card:not(.owned) {
-      background: #2c3e50;
-      border: 2px dashed #4a6789;
-      opacity: 0.6;
+      background: rgba(255, 255, 255, 0.3);
+      border: 3px dashed var(--separator);
+      box-shadow: none;
     }
-    .rare-card:hover { transform: translateY(-2px); }
-    .rare-card:active { transform: scale(0.95); }
-    .rare-card.owned::before {
-      content: '';
-      position: absolute;
-      inset: 4px;
-      border: 1px solid rgba(255,255,255,0.25);
-      border-radius: 6px;
-      pointer-events: none;
-    }
-    .rare-symbol { font-size: 32px; }
-    .rare-name { font-weight: 600; }
-    .rare-tier { font-size: 9px; opacity: 0.8; }
+    .rare-card:not(.owned):hover { border-color: var(--text-tertiary); }
 
-    /* 底部提示 */
+    .rare-symbol {
+      font-size: 44px;
+      line-height: 1;
+    }
+    .rare-card:not(.owned) .rare-symbol { opacity: 0.2; }
+    .rare-card.owned .rare-symbol {
+      color: var(--quality-color);
+    }
+    .rare-name {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+    .rare-card:not(.owned) .rare-name { color: var(--text-tertiary); }
+    .rare-tier {
+      font-size: 10px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .rare-card:not(.owned) .rare-tier { opacity: 0.4; }
+
+    /* ============ 底部提示 ============ */
     .footer-tip {
       text-align: center;
-      color: #bdc3c7;
-      font-size: 11px;
-      padding: 16px;
-      margin-top: 12px;
-      border-top: 1px solid #3d566e;
+      color: var(--text-secondary);
+      font-size: 12px;
+      padding: 20px;
+      margin-top: 16px;
+      font-weight: 500;
     }
 
-    /* 确认弹窗 */
+    /* ============ 弹窗 ============ */
     .modal-overlay {
       display: none;
       position: fixed;
       inset: 0;
-      background: rgba(0,0,0,0.6);
+      background: rgba(0, 0, 0, 0.4);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
       z-index: 1000;
       align-items: center;
       justify-content: center;
+      padding: 20px;
     }
-    .modal-overlay.active { display: flex; }
-    .modal {
-      background: #2c3e50;
-      border: 1px solid #3d566e;
-      border-radius: 8px;
-      padding: 24px;
-      max-width: 320px;
-      width: 90%;
+    .modal-overlay.active {
+      display: flex;
+      animation: fadeIn 0.2s ease;
     }
-    .modal-title { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
-    .modal-body { font-size: 13px; color: #bdc3c7; margin-bottom: 20px; line-height: 1.6; }
-    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
-    .modal-actions .btn { padding: 8px 16px; }
-    .btn-danger { background: #c0392b; border-color: #e74c3c; }
-    .btn-danger:hover { background: #e74c3c; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
 
-    /* 导出弹窗 */
+    .modal {
+      background: rgba(255, 255, 255, 0.85);
+      backdrop-filter: blur(40px);
+      -webkit-backdrop-filter: blur(40px);
+      border: 1px solid rgba(255, 255, 255, 0.6);
+      border-radius: var(--radius-lg);
+      padding: 28px;
+      max-width: 360px;
+      width: 100%;
+      box-shadow: var(--shadow-lg);
+      animation: slideUp 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    @keyframes slideUp {
+      from { transform: translateY(20px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .modal-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      letter-spacing: -0.3px;
+    }
+    .modal-body {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-bottom: 24px;
+      line-height: 1.5;
+    }
+    .modal-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+    }
+    .modal-actions .btn {
+      padding: 10px 20px;
+      font-size: 14px;
+    }
+
     .export-code {
-      background: #1e2a3a;
-      border: 1px solid #3d566e;
-      border-radius: 4px;
-      padding: 8px;
-      font-family: monospace;
+      background: rgba(255, 255, 255, 0.6);
+      border: 1px solid var(--separator);
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      font-family: "SF Mono", Menlo, monospace;
       font-size: 11px;
-      color: #2ecc71;
+      color: var(--text-primary);
       word-break: break-all;
-      margin: 12px 0;
-      max-height: 100px;
+      margin: 16px 0;
+      max-height: 120px;
       overflow-y: auto;
+      width: 100%;
+      resize: vertical;
+      min-height: 80px;
     }
 
     /* 集齐脉动动画 */
     @keyframes pulse-once {
       0% { transform: scale(1); }
-      50% { transform: scale(1.04); box-shadow: 0 0 12px rgba(46,204,113,0.6); }
+      50% { transform: scale(1.04); box-shadow: 0 0 0 1px var(--quality-color), 0 8px 24px rgba(52, 199, 89, 0.4); }
       100% { transform: scale(1); }
     }
     .cards-grid.complete .card { animation: pulse-once 0.5s ease-out; }
 
-    /* 响应式适配 */
+    /* ============ 响应式适配 ============ */
     @media (max-width: 767px) {
-      body { padding: 8px; }
-      .header { padding: 12px; }
-      .header-title { font-size: 16px; }
-      .header-subtitle { font-size: 10px; }
-      .stats { padding: 10px 12px; gap: 8px; }
-      .stats-total-num { font-size: 20px; }
-      .stats-item-num { font-size: 12px; }
-      .stats-item-label, .stats-total-label { font-size: 9px; }
-      .cards-grid { gap: 3px; }
-      .card-rank { font-size: 16px; }
-      .card-suit { font-size: 14px; }
-      .rare-grid { max-width: 100%; gap: 8px; }
-      .rare-symbol { font-size: 26px; }
-      .rare-name { font-size: 11px; }
-      .rare-tier { font-size: 8px; }
+      body { padding: 12px; }
+      .header { padding: 16px 18px; }
+      .header-title { font-size: 18px; }
+      .header-subtitle { font-size: 11px; }
+      .stats { padding: 16px 18px; gap: 12px; }
+      .stats-total-num { font-size: 26px; }
+      .stats-item-num { font-size: 15px; }
+      .stats-item-label, .stats-total-label { font-size: 10px; }
+      .cards-grid { gap: 4px; }
+      .card-corner-rank { font-size: 10px; }
+      .card-corner-suit { font-size: 8px; }
+      .card-center { font-size: 20px; }
+      .rare-grid { max-width: 100%; gap: 10px; }
+      .rare-symbol { font-size: 34px; }
+      .rare-name { font-size: 13px; }
     }
 
     @media (max-width: 480px) {
@@ -283,13 +473,16 @@
       .header-actions { justify-content: flex-end; }
       .stats { flex-direction: column; align-items: stretch; }
       .stats > .stats-divider { display: none; }
-      .stats-total { margin-bottom: 8px; }
-      .cards-grid { grid-template-columns: repeat(7, 1fr); gap: 2px; }
-      .card-rank { font-size: 12px; }
-      .card-suit { font-size: 11px; }
+      .stats-total { margin-bottom: 12px; }
+      .cards-grid { grid-template-columns: repeat(7, 1fr); gap: 3px; }
+      .card-corner-rank { font-size: 9px; }
+      .card-corner-suit { font-size: 7px; }
+      .card-corner-tl { top: 2px; left: 3px; }
+      .card-corner-br { bottom: 2px; right: 3px; }
+      .card-center { font-size: 16px; }
       .rare-grid { grid-template-columns: repeat(3, 1fr); }
-      .suit-name { font-size: 12px; }
-      .suit-count { font-size: 10px; }
+      .suit-name { font-size: 14px; }
+      .suit-count { font-size: 11px; }
     }
   </style>
 </head>
@@ -298,32 +491,23 @@
   <script>
     // ============ 常量定义 ============
 
-    // 品质配色常量
+    // 品质配色常量（iOS 系统色）
     const TIER_COLORS = {
-      green:  { bg: 'linear-gradient(135deg,#27ae60,#2ecc71)', border: '#27ae60', glow: 'rgba(46,204,113,0.4)' },
-      blue:   { bg: 'linear-gradient(135deg,#2980b9,#3498db)', border: '#2980b9', glow: 'rgba(52,152,219,0.4)' },
-      purple: { bg: 'linear-gradient(135deg,#8e44ad,#9b59b6)', border: '#8e44ad', glow: 'rgba(155,89,182,0.5)' },
-      gold:   { bg: 'linear-gradient(135deg,#f1c40f,#f39c12)', border: '#f1c40f', glow: 'rgba(243,156,18,0.5)' },
-      red:    { bg: 'linear-gradient(135deg,#c0392b,#e74c3c)', border: '#c0392b', glow: 'rgba(231,76,60,0.5)' }
+      green:  { color: '#34c759', glow: 'rgba(52, 199, 89, 0.35)' },
+      blue:   { color: '#007aff', glow: 'rgba(0, 122, 255, 0.35)' },
+      purple: { color: '#af52de', glow: 'rgba(175, 82, 222, 0.4)' },
+      gold:   { color: '#ff9500', glow: 'rgba(255, 149, 0, 0.4)' },
+      red:    { color: '#ff3b30', glow: 'rgba(255, 59, 48, 0.4)' }
     };
-
-    // Unicode扑克牌字符映射
-    // 黑桃: U+1F0A0~AE, 红桃: U+1F0B0~BE, 梅花: U+1F0D0~DE, 方块: U+1F0C0~CE
-    // 注意: Unicode扑克牌中跳过Knight(骑士牌C), 所以A(0)后是J(10), Q(12), K(13)
-    function unicodeCard(suit, rank) {
-      const base = { spade: 0x1F0A0, heart: 0x1F0B0, club: 0x1F0D0, diamond: 0x1F0C0 };
-      const rankOffset = { 'A': 0, '2': 1, '3': 2, '4': 3, '5': 4, '6': 5, '7': 6, '8': 7, '9': 8, '10': 9, 'J': 10, 'Q': 12, 'K': 13 };
-      return String.fromCodePoint(base[suit] + rankOffset[rank]);
-    }
 
     // 生成55张卡牌定义
     function buildCardDefinitions() {
       const cards = [];
       const suits = [
-        { id: 'spade',   name: '黑桃', symbol: '♠', color: '#ecf0f1' },
-        { id: 'heart',   name: '红桃', symbol: '♥', color: '#e74c3c' },
-        { id: 'club',    name: '梅花', symbol: '♣', color: '#ecf0f1' },
-        { id: 'diamond', name: '方块', symbol: '♦', color: '#f39c12' }
+        { id: 'spade',   name: '黑桃', symbol: '♠' },
+        { id: 'heart',   name: '红桃', symbol: '♥' },
+        { id: 'club',    name: '梅花', symbol: '♣' },
+        { id: 'diamond', name: '方块', symbol: '♦' }
       ];
       const ranks = [
         { id: '2', tier: 'green' }, { id: '3', tier: 'green' }, { id: '4', tier: 'green' },
@@ -339,28 +523,23 @@
             suit: suit.id,
             suitName: suit.name,
             suitSymbol: suit.symbol,
-            suitColor: suit.color,
             rank: rank.id,
             tier: rank.tier,
-            unicode: unicodeCard(suit.id, rank.id),
             owned: false
           });
         });
       });
-      // 大王（红色品质）
       cards.push({
-        id: 'joker-big', suit: 'joker', suitName: '王', suitSymbol: '♚', suitColor: '#e74c3c',
-        rank: 'big', rankName: '大王', tier: 'red', unicode: String.fromCodePoint(0x1F0BF), owned: false
+        id: 'joker-small', suit: 'joker', suitName: '王', suitSymbol: '♛',
+        rank: 'small', rankName: '小王', tier: 'gold', owned: false
       });
-      // 小王（金色品质）
       cards.push({
-        id: 'joker-small', suit: 'joker', suitName: '王', suitSymbol: '♛', suitColor: '#f39c12',
-        rank: 'small', rankName: '小王', tier: 'gold', unicode: String.fromCodePoint(0x1F0DF), owned: false
+        id: 'joker-big', suit: 'joker', suitName: '王', suitSymbol: '♚',
+        rank: 'big', rankName: '大王', tier: 'red', owned: false
       });
-      // 牌盒（红色品质，无Unicode，用图标）
       cards.push({
-        id: 'box', suit: 'special', suitName: '稀有', suitSymbol: '🎴', suitColor: '#e74c3c',
-        rank: 'box', rankName: '牌盒', tier: 'red', unicode: null, owned: false
+        id: 'box', suit: 'special', suitName: '稀有', suitSymbol: '🎴',
+        rank: 'box', rankName: '牌盒', tier: 'red', owned: false
       });
       return cards;
     }
@@ -375,13 +554,11 @@
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {
           const parsed = JSON.parse(saved);
-          // 兼容数组格式（按 spec）和旧版对象映射格式
           const ownedMap = Array.isArray(parsed)
             ? Object.fromEntries(parsed.map(c => [c.id, c.owned]))
             : parsed;
           CARDS.forEach(card => {
             if (Object.prototype.hasOwnProperty.call(ownedMap, card.id)) {
-              // 强制布尔值，防止 localStorage 被篡改污染
               card.owned = Boolean(ownedMap[card.id]);
             }
           });
@@ -389,6 +566,29 @@
       } catch (e) {
         console.error('加载状态失败:', e);
       }
+    }
+
+    function saveState() {
+      try {
+        const stateArray = CARDS.map(c => ({
+          id: c.id, suit: c.suit, rank: c.rank, tier: c.tier, owned: c.owned
+        }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stateArray));
+      } catch (e) {
+        console.error('保存状态失败:', e);
+      }
+    }
+
+    function resetState() {
+      CARDS.forEach(card => { card.owned = false; });
+      saveState();
+    }
+
+    function exportState() {
+      const stateArray = CARDS.map(c => ({
+        id: c.id, suit: c.suit, rank: c.rank, tier: c.tier, owned: c.owned
+      }));
+      return btoa(unescape(encodeURIComponent(JSON.stringify(stateArray))));
     }
 
     function importState(code) {
@@ -411,33 +611,8 @@
       }
     }
 
-    function saveState() {
-      try {
-        // 按 spec 要求存储为完整数组格式
-        const stateArray = CARDS.map(c => ({
-          id: c.id, suit: c.suit, rank: c.rank, tier: c.tier, owned: c.owned
-        }));
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(stateArray));
-      } catch (e) {
-        console.error('保存状态失败:', e);
-      }
-    }
-
-    function resetState() {
-      CARDS.forEach(card => { card.owned = false; });
-      saveState();
-    }
-
-    function exportState() {
-      const stateArray = CARDS.map(c => ({
-        id: c.id, suit: c.suit, rank: c.rank, tier: c.tier, owned: c.owned
-      }));
-      return btoa(unescape(encodeURIComponent(JSON.stringify(stateArray))));
-    }
-
     // ============ 渲染层 ============
 
-    // 渲染标题栏
     function renderHeader() {
       return `
         <header class="header">
@@ -448,13 +623,12 @@
           <div class="header-actions">
             <button type="button" class="btn" id="btn-import">导入</button>
             <button type="button" class="btn" id="btn-export">导出</button>
-            <button type="button" class="btn" id="btn-reset">重置</button>
+            <button type="button" class="btn btn-danger" id="btn-reset">重置</button>
           </div>
         </header>
       `;
     }
 
-    // 计算统计信息
     function calcStats() {
       const total = CARDS.length;
       const owned = CARDS.filter(c => c.owned).length;
@@ -472,7 +646,6 @@
       };
     }
 
-    // 渲染统计条
     function renderStats() {
       const s = calcStats();
       return `
@@ -483,19 +656,19 @@
           </div>
           <div class="stats-divider"></div>
           <div class="stats-item">
-            <div class="stats-item-num" style="color:#2ecc71">${s.normal.owned}/${s.normal.total}</div>
+            <div class="stats-item-num" style="color:#34c759">${s.normal.owned}/${s.normal.total}</div>
             <div class="stats-item-label">普通牌</div>
           </div>
           <div class="stats-item">
-            <div class="stats-item-num" style="color:#9b59b6">${s.purple.owned}/${s.purple.total}</div>
+            <div class="stats-item-num" style="color:#af52de">${s.purple.owned}/${s.purple.total}</div>
             <div class="stats-item-label">紫色 A</div>
           </div>
           <div class="stats-item">
-            <div class="stats-item-num" style="color:#3498db">${s.blue.owned}/${s.blue.total}</div>
+            <div class="stats-item-num" style="color:#007aff">${s.blue.owned}/${s.blue.total}</div>
             <div class="stats-item-label">蓝色 JQK</div>
           </div>
           <div class="stats-item">
-            <div class="stats-item-num" style="color:#e74c3c">${s.redGold.owned}/${s.redGold.total}</div>
+            <div class="stats-item-num" style="color:#ff3b30">${s.redGold.owned}/${s.redGold.total}</div>
             <div class="stats-item-label">红色稀有</div>
           </div>
           <div class="stats-progress">
@@ -505,18 +678,22 @@
       `;
     }
 
-    // 渲染单张卡牌（使用花色符号+数字字母，兼容所有浏览器）
+    // 渲染单张扑克牌（真实牌面：左上角+中央大花色+右下角旋转）
     function renderCard(card) {
       const colors = TIER_COLORS[card.tier];
       const ownedClass = card.owned ? 'owned' : '';
       const ownedStyle = card.owned
-        ? `background:${colors.bg};border-color:${colors.border};box-shadow:0 0 8px ${colors.glow};color:#fff;`
+        ? `--quality-color:${colors.color};--quality-glow:${colors.glow};`
         : '';
       const ariaLabel = `${card.suitName}${card.rank} ${card.owned ? '已拥有' : '未拥有'}`;
-      return `<button type="button" class="card ${ownedClass}" data-id="${card.id}" style="${ownedStyle}" aria-pressed="${card.owned}" aria-label="${ariaLabel}"><span class="card-rank">${card.rank}</span><span class="card-suit">${card.suitSymbol}</span></button>`;
+      // 真实扑克牌布局：左上角小数字花色 + 中央大花色 + 右下角旋转数字花色
+      return `<button type="button" class="card ${ownedClass}" data-id="${card.id}" data-suit="${card.suit}" style="${ownedStyle}" aria-pressed="${card.owned}" aria-label="${ariaLabel}">
+        <div class="card-corner card-corner-tl"><span class="card-corner-rank">${card.rank}</span><span class="card-corner-suit">${card.suitSymbol}</span></div>
+        <div class="card-center">${card.suitSymbol}</div>
+        <div class="card-corner card-corner-br"><span class="card-corner-rank">${card.rank}</span><span class="card-corner-suit">${card.suitSymbol}</span></div>
+      </button>`;
     }
 
-    // 渲染一个花色行
     function renderSuitRow(suitId) {
       const suitCards = CARDS.filter(c => c.suit === suitId);
       if (suitCards.length === 0) return '';
@@ -530,7 +707,7 @@
       return `
         <section class="suit-row">
           <div class="suit-header">
-            <h2 class="suit-name" style="color:${suitInfo.suitColor}">${suitInfo.suitSymbol} ${suitInfo.suitName}</h2>
+            <h2 class="suit-name">${suitInfo.suitSymbol} ${suitInfo.suitName}</h2>
             <span class="suit-count ${completeClass}">${owned}/${total}${checkmark}</span>
             <div class="suit-line"></div>
           </div>
@@ -539,29 +716,26 @@
       `;
     }
 
-    // 渲染全部四花色矩阵
     function renderSuitsMatrix() {
       return ['spade', 'heart', 'club', 'diamond'].map(renderSuitRow).join('');
     }
 
-    // 渲染单张稀有牌（使用通用符号，兼容所有浏览器）
     function renderRareCard(card) {
       const colors = TIER_COLORS[card.tier];
       const ownedClass = card.owned ? 'owned' : '';
       const ownedStyle = card.owned
-        ? `background:${colors.bg};border-color:${colors.border};box-shadow:0 0 16px ${colors.glow};color:#fff;`
+        ? `--quality-color:${colors.color};--quality-glow:${colors.glow};`
         : '';
       const ariaLabel = `${card.rankName} ${card.owned ? '已拥有' : '未拥有'}`;
       return `
         <button type="button" class="rare-card ${ownedClass}" data-id="${card.id}" style="${ownedStyle}" aria-pressed="${card.owned}" aria-label="${ariaLabel}">
           <span class="rare-symbol">${card.suitSymbol}</span>
           <span class="rare-name">${card.rankName}</span>
-          <span class="rare-tier">${card.tier === 'red' ? '红色' : '金色'}</span>
+          <span class="rare-tier">${card.tier === 'red' ? '红色品质' : '金色品质'}</span>
         </button>
       `;
     }
 
-    // 渲染稀有牌专区
     function renderRareSection() {
       const rareCards = CARDS.filter(c => c.suit === 'joker' || c.suit === 'special');
       const owned = rareCards.filter(c => c.owned).length;
@@ -570,7 +744,7 @@
       return `
         <section class="rare-section">
           <div class="rare-header">
-            <h2 class="suit-name" style="color:#e74c3c">★ 稀有牌</h2>
+            <h2 class="suit-name">★ 稀有牌</h2>
             <span class="suit-count">${owned}/${total}</span>
             <div class="suit-line"></div>
           </div>
@@ -579,12 +753,10 @@
       `;
     }
 
-    // 渲染底部提示
     function renderFooter() {
-      return `<footer class="footer-tip">点击卡牌切换拥有状态 · 数据自动保存到本地浏览器 · 清除浏览器缓存将丢失</footer>`;
+      return `<footer class="footer-tip">点击卡牌切换拥有状态 · 数据自动保存到本地浏览器</footer>`;
     }
 
-    // 渲染确认弹窗容器
     function renderModal() {
       return `
         <div class="modal-overlay" id="modal-overlay">
@@ -595,31 +767,43 @@
 
     // ============ 交互层 ============
 
-    // 显示重置确认弹窗
     function showResetConfirm() {
       const overlay = document.getElementById('modal-overlay');
       document.getElementById('modal-content').innerHTML = `
         <div class="modal-title">确认重置</div>
         <div class="modal-body">这将清空所有卡牌的拥有状态，此操作不可撤销。确定要重置吗？</div>
         <div class="modal-actions">
-          <button class="btn" onclick="closeModal()">取消</button>
-          <button class="btn btn-danger" onclick="confirmReset()">确认重置</button>
+          <button type="button" class="btn" onclick="closeModal()">取消</button>
+          <button type="button" class="btn btn-danger" onclick="confirmReset()">确认重置</button>
         </div>
       `;
       overlay.classList.add('active');
     }
 
-    // 显示导出弹窗
     function showExportModal() {
       const code = exportState();
       const overlay = document.getElementById('modal-overlay');
       document.getElementById('modal-content').innerHTML = `
         <div class="modal-title">导出备份码</div>
-        <div class="modal-body">复制下方备份码保存。未来可在控制台用此码恢复数据。</div>
-        <div class="export-code" id="export-code">${code}</div>
+        <div class="modal-body">复制下方备份码保存。可在"导入"功能中粘贴恢复数据。</div>
+        <textarea class="export-code" id="export-code" readonly>${code}</textarea>
         <div class="modal-actions">
-          <button class="btn" onclick="copyExportCode()">复制</button>
-          <button class="btn" onclick="closeModal()">关闭</button>
+          <button type="button" class="btn" onclick="copyExportCode()">复制</button>
+          <button type="button" class="btn btn-primary" onclick="closeModal()">关闭</button>
+        </div>
+      `;
+      overlay.classList.add('active');
+    }
+
+    function showImportModal() {
+      const overlay = document.getElementById('modal-overlay');
+      document.getElementById('modal-content').innerHTML = `
+        <div class="modal-title">导入备份码</div>
+        <div class="modal-body">粘贴之前导出的备份码，将覆盖当前进度。</div>
+        <textarea class="export-code" id="import-code" placeholder="粘贴备份码..."></textarea>
+        <div class="modal-actions">
+          <button type="button" class="btn" onclick="closeModal()">取消</button>
+          <button type="button" class="btn btn-primary" onclick="confirmImport()">确认导入</button>
         </div>
       `;
       overlay.classList.add('active');
@@ -630,27 +814,14 @@
     }
 
     function copyExportCode() {
-      const code = document.getElementById('export-code').innerText;
+      const code = document.getElementById('export-code').value;
       navigator.clipboard.writeText(code).then(() => {
         alert('备份码已复制到剪贴板');
       }).catch(() => {
-        prompt('请手动复制备份码:', code);
+        document.getElementById('export-code').select();
+        document.execCommand('copy');
+        alert('备份码已复制到剪贴板');
       });
-    }
-
-    // 显示导入弹窗
-    function showImportModal() {
-      const overlay = document.getElementById('modal-overlay');
-      document.getElementById('modal-content').innerHTML = `
-        <div class="modal-title">导入备份码</div>
-        <div class="modal-body">粘贴之前导出的备份码，将覆盖当前进度。</div>
-        <textarea id="import-code" class="export-code" style="min-height:80px;white-space:pre-wrap" placeholder="粘贴备份码..."></textarea>
-        <div class="modal-actions">
-          <button type="button" class="btn" onclick="closeModal()">取消</button>
-          <button type="button" class="btn btn-danger" onclick="confirmImport()">确认导入</button>
-        </div>
-      `;
-      overlay.classList.add('active');
     }
 
     function confirmImport() {
@@ -684,7 +855,6 @@
     }
 
     function bindEvents() {
-      // 卡牌点击
       document.querySelectorAll('.card, .rare-card').forEach(el => {
         el.addEventListener('click', () => {
           const id = el.dataset.id;
@@ -697,16 +867,10 @@
         });
       });
 
-      // 重置按钮
       document.getElementById('btn-reset').addEventListener('click', showResetConfirm);
-
-      // 导出按钮
       document.getElementById('btn-export').addEventListener('click', showExportModal);
-
-      // 导入按钮
       document.getElementById('btn-import').addEventListener('click', showImportModal);
 
-      // 点击弹窗遮罩关闭
       document.getElementById('modal-overlay').addEventListener('click', (e) => {
         if (e.target.id === 'modal-overlay') closeModal();
       });
