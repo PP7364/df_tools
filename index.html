@@ -227,7 +227,7 @@
     }
     .card:not(.owned):hover { border-color: var(--text-tertiary); }
 
-    /* 牌面内容：左上角 + 中央排列 + 右下角 */
+    /* 牌面内容：左上角 + 中央 + 右下角 */
     .card-corner {
       position: absolute;
       display: flex;
@@ -235,47 +235,29 @@
       align-items: center;
       line-height: 1;
       font-weight: 700;
-      z-index: 2;
     }
-    .card-corner-tl { top: 3px; left: 4px; }
-    .card-corner-br { bottom: 3px; right: 4px; transform: rotate(180deg); }
-    .card-corner-rank { font-size: 11px; }
-    .card-corner-suit { font-size: 9px; margin-top: 0; }
+    .card-corner-tl {
+      top: 4px;
+      left: 5px;
+      font-size: 11px;
+    }
+    .card-corner-br {
+      bottom: 4px;
+      right: 5px;
+      font-size: 11px;
+      transform: rotate(180deg);
+    }
+    .card-corner-rank { font-size: 12px; }
+    .card-corner-suit { font-size: 10px; margin-top: 1px; }
 
-    /* 中央花色排列区 */
+    /* 中央大花色图案 */
     .card-center {
       position: absolute;
-      inset: 14px 4px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: center;
-      gap: 1px 2px;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      font-size: 28px;
       line-height: 1;
-    }
-    .card-pip {
-      font-size: 13px;
-      line-height: 1;
-      display: inline-block;
-    }
-    .card-pip.flip { transform: rotate(180deg); }
-    /* A 中央大花色 */
-    .card-center.ace {
-      align-items: center;
-    }
-    .card-center.ace .card-pip {
-      font-size: 30px;
-    }
-    /* J/Q/K 中央装饰 */
-    .card-center.court {
-      align-items: center;
-    }
-    .card-court-letter {
-      font-size: 24px;
-      font-weight: 900;
-      font-family: Georgia, "Times New Roman", serif;
-      font-style: italic;
-      letter-spacing: -2px;
     }
 
     /* 未拥有时隐藏牌面内容 */
@@ -480,9 +462,7 @@
       .cards-grid { gap: 4px; }
       .card-corner-rank { font-size: 10px; }
       .card-corner-suit { font-size: 8px; }
-      .card-pip { font-size: 10px; }
-      .card-center.ace .card-pip { font-size: 24px; }
-      .card-court-letter { font-size: 20px; }
+      .card-center { font-size: 20px; }
       .rare-grid { max-width: 100%; gap: 10px; }
       .rare-symbol { font-size: 34px; }
       .rare-name { font-size: 13px; }
@@ -499,9 +479,7 @@
       .card-corner-suit { font-size: 7px; }
       .card-corner-tl { top: 2px; left: 3px; }
       .card-corner-br { bottom: 2px; right: 3px; }
-      .card-pip { font-size: 8px; }
-      .card-center.ace .card-pip { font-size: 18px; }
-      .card-court-letter { font-size: 16px; }
+      .card-center { font-size: 16px; }
       .rare-grid { grid-template-columns: repeat(3, 1fr); }
       .suit-name { font-size: 14px; }
       .suit-count { font-size: 11px; }
@@ -700,27 +678,7 @@
       `;
     }
 
-    // 生成中央花色排列（按真实扑克牌的传统位置）
-    // pip: 正立花色，flip: 倒立花色
-    function buildPips(rank, symbol) {
-      // 排列布局：每个数字对应特定的花色位置（正立/倒立交替，模拟真实扑克牌）
-      const layouts = {
-        '2':  ['pip', 'flip'],
-        '3':  ['pip', 'pip', 'flip'],
-        '4':  ['pip', 'pip', 'pip', 'pip'],
-        '5':  ['pip', 'pip', 'pip', 'pip', 'pip'],
-        '6':  ['pip', 'pip', 'pip', 'pip', 'pip', 'pip'],
-        '7':  ['pip', 'pip', 'pip', 'pip', 'pip', 'pip', 'pip'],
-        '8':  ['pip', 'pip', 'pip', 'pip', 'pip', 'pip', 'pip', 'pip'],
-        '9':  ['pip', 'pip', 'pip', 'pip', 'pip', 'pip', 'pip', 'pip', 'pip'],
-        '10': ['pip', 'pip', 'pip', 'pip', 'pip', 'pip', 'pip', 'pip', 'pip', 'pip']
-      };
-      const layout = layouts[rank];
-      if (!layout) return '';
-      return layout.map(cls => `<span class="card-pip ${cls}">${symbol}</span>`).join('');
-    }
-
-    // 渲染单张扑克牌（真实牌面：左上角+中央花色排列+右下角旋转）
+    // 渲染单张扑克牌（真实牌面：左上角+中央大花色+右下角旋转）
     function renderCard(card) {
       const colors = TIER_COLORS[card.tier];
       const ownedClass = card.owned ? 'owned' : '';
@@ -728,23 +686,10 @@
         ? `--quality-color:${colors.color};--quality-glow:${colors.glow};`
         : '';
       const ariaLabel = `${card.suitName}${card.rank} ${card.owned ? '已拥有' : '未拥有'}`;
-
-      // 中央内容：A 大花色 / J-Q-K 装饰字母 / 2-10 花色排列
-      let centerHtml = '';
-      let centerClass = 'card-center';
-      if (card.rank === 'A') {
-        centerClass += ' ace';
-        centerHtml = `<span class="card-pip">${card.suitSymbol}</span>`;
-      } else if (card.rank === 'J' || card.rank === 'Q' || card.rank === 'K') {
-        centerClass += ' court';
-        centerHtml = `<span class="card-court-letter">${card.rank}</span>`;
-      } else {
-        centerHtml = buildPips(card.rank, card.suitSymbol);
-      }
-
+      // 真实扑克牌布局：左上角小数字花色 + 中央大花色 + 右下角旋转数字花色
       return `<button type="button" class="card ${ownedClass}" data-id="${card.id}" data-suit="${card.suit}" style="${ownedStyle}" aria-pressed="${card.owned}" aria-label="${ariaLabel}">
         <div class="card-corner card-corner-tl"><span class="card-corner-rank">${card.rank}</span><span class="card-corner-suit">${card.suitSymbol}</span></div>
-        <div class="${centerClass}">${centerHtml}</div>
+        <div class="card-center">${card.suitSymbol}</div>
         <div class="card-corner card-corner-br"><span class="card-corner-rank">${card.rank}</span><span class="card-corner-suit">${card.suitSymbol}</span></div>
       </button>`;
     }
