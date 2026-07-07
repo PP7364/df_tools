@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>阿萨拉扑克牌收集追踪器</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: #0f0f1a;
+      color: #ecf0f1;
+      min-height: 100vh;
+      padding: 16px;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+
+    /* 标题栏 */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      background: linear-gradient(135deg, #1a1a2e, #16213e);
+      padding: 16px 20px;
+      border-radius: 8px;
+      border: 1px solid #2a2a4a;
+      margin-bottom: 12px;
+    }
+    .header-title { font-size: 20px; font-weight: 600; }
+    .header-subtitle { font-size: 12px; color: #7f8c8d; margin-top: 2px; }
+    .header-actions { display: flex; gap: 8px; }
+    .btn {
+      background: #2a2a4a;
+      color: #ecf0f1;
+      border: 1px solid #3a3a5a;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 12px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .btn:hover { background: #3a3a5a; border-color: #4a4a6a; }
+
+    /* 统计条 */
+    .stats {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      background: #1a1a2e;
+      padding: 12px 20px;
+      border-radius: 8px;
+      border: 1px solid #2a2a4a;
+      margin-bottom: 12px;
+    }
+    .stats-total { text-align: center; }
+    .stats-total-num { font-size: 24px; font-weight: bold; color: #2ecc71; }
+    .stats-total-num small { color: #95a5a6; font-size: 14px; }
+    .stats-total-label { font-size: 10px; color: #7f8c8d; margin-top: 2px; }
+    .stats-divider { width: 1px; height: 32px; background: #2a2a4a; }
+    .stats-item { text-align: center; }
+    .stats-item-num { font-size: 14px; font-weight: 600; }
+    .stats-item-label { font-size: 10px; color: #7f8c8d; margin-top: 2px; }
+    .stats-progress { width: 100%; height: 4px; background: #2a2a4a; border-radius: 2px; overflow: hidden; margin-top: 8px; }
+    .stats-progress-bar { height: 100%; background: linear-gradient(90deg, #2ecc71, #27ae60); border-radius: 2px; transition: width 0.3s; }
+
+    /* 花色行 */
+    .suit-row { margin-bottom: 20px; }
+    .suit-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .suit-name { font-size: 14px; font-weight: 600; }
+    .suit-count { font-size: 11px; color: #7f8c8d; }
+    .suit-count.complete { color: #2ecc71; }
+    .suit-line { flex: 1; height: 2px; background: #2a2a4a; margin-left: 8px; }
+
+    /* 卡牌网格 */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(13, 1fr);
+      gap: 4px;
+    }
+
+    /* 单张卡牌 */
+    .card {
+      aspect-ratio: 2 / 3;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      font-size: 18px;
+      user-select: none;
+    }
+    .card.owned {
+      border: 1px solid;
+    }
+    .card:not(.owned) {
+      background: #1a1a2e;
+      border: 1px dashed #2a2a4a;
+      opacity: 0.6;
+      transform: scale(0.98);
+    }
+    .card:hover { transform: translateY(-2px); box-shadow: 0 4px 8px rgba(0,0,0,0.3); }
+    .card:not(.owned):hover { transform: scale(0.98) translateY(-2px); }
+    .card:active { transform: scale(0.95); }
+
+    /* 阿萨拉风装饰边框（双层内边框 + 角点装饰） */
+    .card.owned::before {
+      content: '';
+      position: absolute;
+      inset: 3px;
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 4px;
+      pointer-events: none;
+    }
+    .card.owned::after {
+      content: '';
+      position: absolute;
+      top: 5px; left: 5px;
+      width: 4px; height: 4px;
+      border-top: 1px solid rgba(255,255,255,0.4);
+      border-left: 1px solid rgba(255,255,255,0.4);
+      pointer-events: none;
+    }
+
+    .card-unicode { font-size: 24px; line-height: 1; }
+    .card:not(.owned) .card-unicode { color: #4a4a5a; }
+
+    /* 稀有牌专区 */
+    .rare-section {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid #2a2a4a;
+    }
+    .rare-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .rare-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      max-width: 420px;
+    }
+    .rare-card {
+      aspect-ratio: 2 / 3;
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative;
+      font-size: 12px;
+    }
+    .rare-card.owned {
+      border: 2px solid;
+    }
+    .rare-card:not(.owned) {
+      background: #1a1a2e;
+      border: 2px dashed #2a2a4a;
+      opacity: 0.5;
+    }
+    .rare-card:hover { transform: translateY(-2px); }
+    .rare-card:active { transform: scale(0.95); }
+    .rare-card.owned::before {
+      content: '';
+      position: absolute;
+      inset: 4px;
+      border: 1px solid rgba(255,255,255,0.25);
+      border-radius: 6px;
+      pointer-events: none;
+    }
+    .rare-symbol { font-size: 32px; }
+    .rare-name { font-weight: 600; }
+    .rare-tier { font-size: 9px; opacity: 0.8; }
+
+    /* 底部提示 */
+    .footer-tip {
+      text-align: center;
+      color: #7f8c8d;
+      font-size: 11px;
+      padding: 16px;
+      margin-top: 12px;
+      border-top: 1px solid #2a2a4a;
+    }
+
+    /* 确认弹窗 */
+    .modal-overlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.7);
+      z-index: 1000;
+      align-items: center;
+      justify-content: center;
+    }
+    .modal-overlay.active { display: flex; }
+    .modal {
+      background: #1a1a2e;
+      border: 1px solid #2a2a4a;
+      border-radius: 8px;
+      padding: 24px;
+      max-width: 320px;
+      width: 90%;
+    }
+    .modal-title { font-size: 16px; font-weight: 600; margin-bottom: 12px; }
+    .modal-body { font-size: 13px; color: #bdc3c7; margin-bottom: 20px; line-height: 1.6; }
+    .modal-actions { display: flex; gap: 8px; justify-content: flex-end; }
+    .modal-actions .btn { padding: 8px 16px; }
+    .btn-danger { background: #c0392b; border-color: #e74c3c; }
+    .btn-danger:hover { background: #e74c3c; }
+
+    /* 导出弹窗 */
+    .export-code {
+      background: #0f0f1a;
+      border: 1px solid #2a2a4a;
+      border-radius: 4px;
+      padding: 8px;
+      font-family: monospace;
+      font-size: 11px;
+      color: #2ecc71;
+      word-break: break-all;
+      margin: 12px 0;
+      max-height: 100px;
+      overflow-y: auto;
+    }
+
+    /* 集齐脉动动画 */
+    @keyframes pulse-once {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.04); box-shadow: 0 0 12px rgba(46,204,113,0.6); }
+      100% { transform: scale(1); }
+    }
+    .cards-grid.complete .card { animation: pulse-once 0.5s ease-out; }
+
+    /* 响应式适配 */
+    @media (max-width: 767px) {
+      body { padding: 8px; }
+      .header { padding: 12px; }
+      .header-title { font-size: 16px; }
+      .header-subtitle { font-size: 10px; }
+      .stats { padding: 10px 12px; gap: 8px; }
+      .stats-total-num { font-size: 20px; }
+      .stats-item-num { font-size: 12px; }
+      .stats-item-label, .stats-total-label { font-size: 9px; }
+      .cards-grid { gap: 3px; }
+      .card { font-size: 14px; }
+      .card-unicode { font-size: 18px; }
+      .rare-grid { max-width: 100%; gap: 8px; }
+      .rare-symbol { font-size: 26px; }
+      .rare-name { font-size: 11px; }
+      .rare-tier { font-size: 8px; }
+    }
+
+    @media (max-width: 480px) {
+      .header { flex-direction: column; align-items: stretch; }
+      .header-actions { justify-content: flex-end; }
+      .stats { flex-direction: column; align-items: stretch; }
+      .stats > .stats-divider { display: none; }
+      .stats-total { margin-bottom: 8px; }
+      .cards-grid { grid-template-columns: repeat(7, 1fr); gap: 2px; }
+      .card { font-size: 10px; border-radius: 4px; }
+      .card-unicode { font-size: 14px; }
+      .rare-grid { grid-template-columns: repeat(3, 1fr); }
+      .suit-name { font-size: 12px; }
+      .suit-count { font-size: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="container" id="app"></main>
+  <script>
+    // ============ 常量定义 ============
+
+    // 品质配色常量
+    const TIER_COLORS = {
+      green:  { bg: 'linear-gradient(135deg,#27ae60,#2ecc71)', border: '#27ae60', glow: 'rgba(46,204,113,0.4)' },
+      blue:   { bg: 'linear-gradient(135deg,#2980b9,#3498db)', border: '#2980b9', glow: 'rgba(52,152,219,0.4)' },
+      purple: { bg: 'linear-gradient(135deg,#8e44ad,#9b59b6)', border: '#8e44ad', glow: 'rgba(155,89,182,0.5)' },
+      gold:   { bg: 'linear-gradient(135deg,#f1c40f,#f39c12)', border: '#f1c40f', glow: 'rgba(243,156,18,0.5)' },
+      red:    { bg: 'linear-gradient(135deg,#c0392b,#e74c3c)', border: '#c0392b', glow: 'rgba(231,76,60,0.5)' }
+    };
+
+    // Unicode扑克牌字符映射
+    // 黑桃: U+1F0A0~AE, 红桃: U+1F0B0~BE, 梅花: U+1F0D0~DE, 方块: U+1F0C0~CE
+    // 注意: Unicode扑克牌中跳过Knight(骑士牌C), 所以A(0)后是J(10), Q(12), K(13)
+    function unicodeCard(suit, rank) {
+      const base = { spade: 0x1F0A0, heart: 0x1F0B0, club: 0x1F0D0, diamond: 0x1F0C0 };
+      const rankOffset = { 'A': 0, '2': 1, '3': 2, '4': 3, '5': 4, '6': 5, '7': 6, '8': 7, '9': 8, '10': 9, 'J': 10, 'Q': 12, 'K': 13 };
+      return String.fromCodePoint(base[suit] + rankOffset[rank]);
+    }
+
+    // 生成55张卡牌定义
+    function buildCardDefinitions() {
+      const cards = [];
+      const suits = [
+        { id: 'spade',   name: '黑桃', symbol: '♠', color: '#ecf0f1' },
+        { id: 'heart',   name: '红桃', symbol: '♥', color: '#e74c3c' },
+        { id: 'club',    name: '梅花', symbol: '♣', color: '#ecf0f1' },
+        { id: 'diamond', name: '方块', symbol: '♦', color: '#f39c12' }
+      ];
+      const ranks = [
+        { id: '2', tier: 'green' }, { id: '3', tier: 'green' }, { id: '4', tier: 'green' },
+        { id: '5', tier: 'green' }, { id: '6', tier: 'green' }, { id: '7', tier: 'green' },
+        { id: '8', tier: 'green' }, { id: '9', tier: 'green' }, { id: '10', tier: 'green' },
+        { id: 'J', tier: 'blue' }, { id: 'Q', tier: 'blue' }, { id: 'K', tier: 'blue' },
+        { id: 'A', tier: 'purple' }
+      ];
+      suits.forEach(suit => {
+        ranks.forEach(rank => {
+          cards.push({
+            id: `${suit.id}-${rank.id}`,
+            suit: suit.id,
+            suitName: suit.name,
+            suitSymbol: suit.symbol,
+            suitColor: suit.color,
+            rank: rank.id,
+            tier: rank.tier,
+            unicode: unicodeCard(suit.id, rank.id),
+            owned: false
+          });
+        });
+      });
+      // 大王（红色品质）
+      cards.push({
+        id: 'joker-big', suit: 'joker', suitName: '王', suitSymbol: '♚', suitColor: '#e74c3c',
+        rank: 'big', rankName: '大王', tier: 'red', unicode: String.fromCodePoint(0x1F0BF), owned: false
+      });
+      // 小王（金色品质）
+      cards.push({
+        id: 'joker-small', suit: 'joker', suitName: '王', suitSymbol: '♛', suitColor: '#f39c12',
+        rank: 'small', rankName: '小王', tier: 'gold', unicode: String.fromCodePoint(0x1F0DF), owned: false
+      });
+      // 牌盒（红色品质，无Unicode，用图标）
+      cards.push({
+        id: 'box', suit: 'special', suitName: '稀有', suitSymbol: '🎴', suitColor: '#e74c3c',
+        rank: 'box', rankName: '牌盒', tier: 'red', unicode: null, owned: false
+      });
+      return cards;
+    }
+
+    const CARDS = buildCardDefinitions();
+    const STORAGE_KEY = 'asala-poker-state';
+
+    // ============ 数据层：localStorage读写 ============
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          // 兼容数组格式（按 spec）和旧版对象映射格式
+          const ownedMap = Array.isArray(parsed)
+            ? Object.fromEntries(parsed.map(c => [c.id, c.owned]))
+            : parsed;
+          CARDS.forEach(card => {
+            if (Object.prototype.hasOwnProperty.call(ownedMap, card.id)) {
+              // 强制布尔值，防止 localStorage 被篡改污染
+              card.owned = Boolean(ownedMap[card.id]);
+            }
+          });
+        }
+      } catch (e) {
+        console.error('加载状态失败:', e);
+      }
+    }
+
+    function importState(code) {
+      try {
+        const json = decodeURIComponent(escape(atob(code.trim())));
+        const parsed = JSON.parse(json);
+        const ownedMap = Array.isArray(parsed)
+          ? Object.fromEntries(parsed.map(c => [c.id, c.owned]))
+          : parsed;
+        CARDS.forEach(card => {
+          if (Object.prototype.hasOwnProperty.call(ownedMap, card.id)) {
+            card.owned = Boolean(ownedMap[card.id]);
+          }
+        });
+        saveState();
+        return true;
+      } catch (e) {
+        console.error('导入状态失败:', e);
+        return false;
+      }
+    }
+
+    function saveState() {
+      try {
+        // 按 spec 要求存储为完整数组格式
+        const stateArray = CARDS.map(c => ({
+          id: c.id, suit: c.suit, rank: c.rank, tier: c.tier, owned: c.owned
+        }));
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stateArray));
+      } catch (e) {
+        console.error('保存状态失败:', e);
+      }
+    }
+
+    function resetState() {
+      CARDS.forEach(card => { card.owned = false; });
+      saveState();
+    }
+
+    function exportState() {
+      const stateArray = CARDS.map(c => ({
+        id: c.id, suit: c.suit, rank: c.rank, tier: c.tier, owned: c.owned
+      }));
+      return btoa(unescape(encodeURIComponent(JSON.stringify(stateArray))));
+    }
+
+    // ============ 渲染层 ============
+
+    // 渲染标题栏
+    function renderHeader() {
+      return `
+        <header class="header">
+          <div>
+            <h1 class="header-title">阿萨拉扑克牌</h1>
+            <div class="header-subtitle">S10 赛季收藏品</div>
+          </div>
+          <div class="header-actions">
+            <button type="button" class="btn" id="btn-import">导入</button>
+            <button type="button" class="btn" id="btn-export">导出</button>
+            <button type="button" class="btn" id="btn-reset">重置</button>
+          </div>
+        </header>
+      `;
+    }
+
+    // 计算统计信息
+    function calcStats() {
+      const total = CARDS.length;
+      const owned = CARDS.filter(c => c.owned).length;
+      const normalOwned = CARDS.filter(c => c.suit !== 'joker' && c.suit !== 'special' && c.owned).length;
+      const purpleOwned = CARDS.filter(c => c.tier === 'purple' && c.owned).length;
+      const blueOwned = CARDS.filter(c => c.tier === 'blue' && c.owned).length;
+      const redGoldOwned = CARDS.filter(c => (c.tier === 'red' || c.tier === 'gold') && c.owned).length;
+      return {
+        total, owned,
+        percent: Math.round(owned / total * 100),
+        normal: { owned: normalOwned, total: 52 },
+        purple: { owned: purpleOwned, total: 4 },
+        blue: { owned: blueOwned, total: 12 },
+        redGold: { owned: redGoldOwned, total: 3 }
+      };
+    }
+
+    // 渲染统计条
+    function renderStats() {
+      const s = calcStats();
+      return `
+        <div class="stats">
+          <div class="stats-total">
+            <div class="stats-total-num">${s.owned}<small>/${s.total}</small></div>
+            <div class="stats-total-label">总进度 ${s.percent}%</div>
+          </div>
+          <div class="stats-divider"></div>
+          <div class="stats-item">
+            <div class="stats-item-num" style="color:#2ecc71">${s.normal.owned}/${s.normal.total}</div>
+            <div class="stats-item-label">普通牌</div>
+          </div>
+          <div class="stats-item">
+            <div class="stats-item-num" style="color:#9b59b6">${s.purple.owned}/${s.purple.total}</div>
+            <div class="stats-item-label">紫色 A</div>
+          </div>
+          <div class="stats-item">
+            <div class="stats-item-num" style="color:#3498db">${s.blue.owned}/${s.blue.total}</div>
+            <div class="stats-item-label">蓝色 JQK</div>
+          </div>
+          <div class="stats-item">
+            <div class="stats-item-num" style="color:#e74c3c">${s.redGold.owned}/${s.redGold.total}</div>
+            <div class="stats-item-label">红色稀有</div>
+          </div>
+          <div class="stats-progress">
+            <div class="stats-progress-bar" style="width:${s.percent}%"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    // 渲染单张卡牌
+    function renderCard(card) {
+      const colors = TIER_COLORS[card.tier];
+      const ownedClass = card.owned ? 'owned' : '';
+      const ownedStyle = card.owned
+        ? `background:${colors.bg};border-color:${colors.border};box-shadow:0 0 8px ${colors.glow};color:#fff;`
+        : '';
+      const unicode = card.unicode
+        ? `<span class="card-unicode">${card.unicode}</span>`
+        : `<span class="card-unicode">${card.suitSymbol}</span>`;
+      const ariaLabel = `${card.suitName}${card.rank} ${card.owned ? '已拥有' : '未拥有'}`;
+      return `<button type="button" class="card ${ownedClass}" data-id="${card.id}" style="${ownedStyle}" aria-pressed="${card.owned}" aria-label="${ariaLabel}">${unicode}</button>`;
+    }
+
+    // 渲染一个花色行
+    function renderSuitRow(suitId) {
+      const suitCards = CARDS.filter(c => c.suit === suitId);
+      if (suitCards.length === 0) return '';
+      const suitInfo = suitCards[0];
+      const owned = suitCards.filter(c => c.owned).length;
+      const total = suitCards.length;
+      const isComplete = owned === total;
+      const completeClass = isComplete ? 'complete' : '';
+      const checkmark = isComplete ? ' ✓' : '';
+      const cardsHtml = suitCards.map(renderCard).join('');
+      return `
+        <section class="suit-row">
+          <div class="suit-header">
+            <h2 class="suit-name" style="color:${suitInfo.suitColor}">${suitInfo.suitSymbol} ${suitInfo.suitName}</h2>
+            <span class="suit-count ${completeClass}">${owned}/${total}${checkmark}</span>
+            <div class="suit-line"></div>
+          </div>
+          <div class="cards-grid ${completeClass}">${cardsHtml}</div>
+        </section>
+      `;
+    }
+
+    // 渲染全部四花色矩阵
+    function renderSuitsMatrix() {
+      return ['spade', 'heart', 'club', 'diamond'].map(renderSuitRow).join('');
+    }
+
+    // 渲染单张稀有牌
+    function renderRareCard(card) {
+      const colors = TIER_COLORS[card.tier];
+      const ownedClass = card.owned ? 'owned' : '';
+      const ownedStyle = card.owned
+        ? `background:${colors.bg};border-color:${colors.border};box-shadow:0 0 16px ${colors.glow};color:#fff;`
+        : '';
+      const symbol = card.unicode ? card.unicode : card.suitSymbol;
+      const ariaLabel = `${card.rankName} ${card.owned ? '已拥有' : '未拥有'}`;
+      return `
+        <button type="button" class="rare-card ${ownedClass}" data-id="${card.id}" style="${ownedStyle}" aria-pressed="${card.owned}" aria-label="${ariaLabel}">
+          <span class="rare-symbol">${symbol}</span>
+          <span class="rare-name">${card.rankName}</span>
+          <span class="rare-tier">${card.tier === 'red' ? '红色' : '金色'}</span>
+        </button>
+      `;
+    }
+
+    // 渲染稀有牌专区
+    function renderRareSection() {
+      const rareCards = CARDS.filter(c => c.suit === 'joker' || c.suit === 'special');
+      const owned = rareCards.filter(c => c.owned).length;
+      const total = rareCards.length;
+      const cardsHtml = rareCards.map(renderRareCard).join('');
+      return `
+        <section class="rare-section">
+          <div class="rare-header">
+            <h2 class="suit-name" style="color:#e74c3c">★ 稀有牌</h2>
+            <span class="suit-count">${owned}/${total}</span>
+            <div class="suit-line"></div>
+          </div>
+          <div class="rare-grid">${cardsHtml}</div>
+        </section>
+      `;
+    }
+
+    // 渲染底部提示
+    function renderFooter() {
+      return `<footer class="footer-tip">点击卡牌切换拥有状态 · 数据自动保存到本地浏览器 · 清除浏览器缓存将丢失</footer>`;
+    }
+
+    // 渲染确认弹窗容器
+    function renderModal() {
+      return `
+        <div class="modal-overlay" id="modal-overlay">
+          <div class="modal" id="modal-content"></div>
+        </div>
+      `;
+    }
+
+    // ============ 交互层 ============
+
+    // 显示重置确认弹窗
+    function showResetConfirm() {
+      const overlay = document.getElementById('modal-overlay');
+      document.getElementById('modal-content').innerHTML = `
+        <div class="modal-title">确认重置</div>
+        <div class="modal-body">这将清空所有卡牌的拥有状态，此操作不可撤销。确定要重置吗？</div>
+        <div class="modal-actions">
+          <button class="btn" onclick="closeModal()">取消</button>
+          <button class="btn btn-danger" onclick="confirmReset()">确认重置</button>
+        </div>
+      `;
+      overlay.classList.add('active');
+    }
+
+    // 显示导出弹窗
+    function showExportModal() {
+      const code = exportState();
+      const overlay = document.getElementById('modal-overlay');
+      document.getElementById('modal-content').innerHTML = `
+        <div class="modal-title">导出备份码</div>
+        <div class="modal-body">复制下方备份码保存。未来可在控制台用此码恢复数据。</div>
+        <div class="export-code" id="export-code">${code}</div>
+        <div class="modal-actions">
+          <button class="btn" onclick="copyExportCode()">复制</button>
+          <button class="btn" onclick="closeModal()">关闭</button>
+        </div>
+      `;
+      overlay.classList.add('active');
+    }
+
+    function closeModal() {
+      document.getElementById('modal-overlay').classList.remove('active');
+    }
+
+    function copyExportCode() {
+      const code = document.getElementById('export-code').innerText;
+      navigator.clipboard.writeText(code).then(() => {
+        alert('备份码已复制到剪贴板');
+      }).catch(() => {
+        prompt('请手动复制备份码:', code);
+      });
+    }
+
+    // 显示导入弹窗
+    function showImportModal() {
+      const overlay = document.getElementById('modal-overlay');
+      document.getElementById('modal-content').innerHTML = `
+        <div class="modal-title">导入备份码</div>
+        <div class="modal-body">粘贴之前导出的备份码，将覆盖当前进度。</div>
+        <textarea id="import-code" class="export-code" style="min-height:80px;white-space:pre-wrap" placeholder="粘贴备份码..."></textarea>
+        <div class="modal-actions">
+          <button type="button" class="btn" onclick="closeModal()">取消</button>
+          <button type="button" class="btn btn-danger" onclick="confirmImport()">确认导入</button>
+        </div>
+      `;
+      overlay.classList.add('active');
+    }
+
+    function confirmImport() {
+      const code = document.getElementById('import-code').value;
+      if (!code.trim()) {
+        alert('请粘贴备份码');
+        return;
+      }
+      const ok = importState(code);
+      if (ok) {
+        closeModal();
+        render();
+        alert('导入成功');
+      } else {
+        alert('备份码格式错误，导入失败');
+      }
+    }
+
+    function confirmReset() {
+      resetState();
+      closeModal();
+      render();
+    }
+
+    // ============ 主渲染与事件绑定 ============
+
+    function render() {
+      document.getElementById('app').innerHTML =
+        renderHeader() + renderStats() + renderSuitsMatrix() + renderRareSection() + renderFooter() + renderModal();
+      bindEvents();
+    }
+
+    function bindEvents() {
+      // 卡牌点击
+      document.querySelectorAll('.card, .rare-card').forEach(el => {
+        el.addEventListener('click', () => {
+          const id = el.dataset.id;
+          const card = CARDS.find(c => c.id === id);
+          if (card) {
+            card.owned = !card.owned;
+            saveState();
+            render();
+          }
+        });
+      });
+
+      // 重置按钮
+      document.getElementById('btn-reset').addEventListener('click', showResetConfirm);
+
+      // 导出按钮
+      document.getElementById('btn-export').addEventListener('click', showExportModal);
+
+      // 导入按钮
+      document.getElementById('btn-import').addEventListener('click', showImportModal);
+
+      // 点击弹窗遮罩关闭
+      document.getElementById('modal-overlay').addEventListener('click', (e) => {
+        if (e.target.id === 'modal-overlay') closeModal();
+      });
+    }
+
+    // 初始化
+    loadState();
+    render();
+  </script>
+</body>
+</html>
